@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets: the API key lives in src/.env
+.env
+*.env
+!.env.example
+
+# Large sample media
+sample_data/video/
+
+# OS and shell junk
+.DS_Store
+*.stackdump
