@@ -39,13 +39,27 @@ Requires Python 3.14, [uv](https://docs.astral.sh/uv/), Docker and ffmpeg.
 
 ```bash
 uv sync
-cp .env.example src/.env    # then add your OpenRouter key
-docker compose up -d        # Qdrant on 127.0.0.1:6333
+cp .env.example src/.env                    # then add your OpenRouter key
+docker compose --env-file src/.env up -d    # Qdrant, Postgres, MinIO
 ```
 
 `.env.example` lists every model the project uses, what each one is for, and
-what it costs. The Qdrant settings already match `docker-compose.yaml`, so a
-local setup needs no changes there.
+what it costs. The Qdrant, Postgres and MinIO settings already match
+`docker-compose.yaml`, so a local setup needs no changes there.
+
+**Use `--env-file src/.env`.** Compose interpolates `${...}` from a `.env`
+beside `docker-compose.yaml`, and this project keeps its env at `src/.env`.
+Without the flag the containers start on the fallbacks written into
+`docker-compose.yaml` while the app reads `src/.env`; change a credential and
+the two no longer agree, so MinIO answers boto3 with `SignatureDoesNotMatch`.
+
+| Service | Port | What it holds |
+| --- | --- | --- |
+| Qdrant | 6333 | Chunk vectors and their metadata |
+| Postgres | 5432 | Application records |
+| MinIO | 9000 (API), 9001 (console) | The uploaded files the chunks came from |
+
+All three bind to `127.0.0.1` only, so nothing is exposed to the network.
 
 ## Use it
 

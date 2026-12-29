@@ -39,7 +39,28 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     # Empty for a local container, which needs no key. Qdrant Cloud needs one.
     # vector_store.py turns "" into None, which is what the client expects.
-    qdrant_api_key: str = ""
+    qdrant_api_key: str | None = None
+
+    # Postgres. The defaults match docker-compose.yaml, so "docker compose
+    # up -d" works with no .env entry at all.
+    database_url: str = "postgresql://quizgecko:quizgecko@localhost:5432/quizgecko"
+
+    # MinIO, the object store the uploaded files themselves live in. Qdrant
+    # holds the vectors; this holds the bytes they were extracted from.
+    #
+    # These defaults must stay equal to the fallbacks in docker-compose.yaml:
+    # compose interpolates from a .env beside itself, which this project does
+    # not have, so an unqualified "docker compose up -d" gives the container
+    # those fallbacks while the app reads src/.env. Start the stack with
+    #   docker compose --env-file src/.env up -d
+    # to make src/.env the one source of truth for both sides.
+    s3_endpoint_url: str = "http://localhost:9000"
+    s3_access_key: str = "quizgecko"
+    s3_secret_key: str = "quizgecko-secret"
+    s3_bucket: str = "quizgecko"
+    # Empty for MinIO, which ignores regions. boto3 wants None, not "", so
+    # callers pass `settings.s3_region or None`.
+    s3_region: str = ""
 
 
 settings = Settings()
