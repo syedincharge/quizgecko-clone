@@ -14,8 +14,12 @@ wheels/
 *.env
 !.env.example
 
-# Large sample media
-sample_data/video/
+# Large sample media. The clips are gigabytes, past every GitHub limit:
+# 100 MiB for a plain file, 2 GB for Git LFS on Free and Pro, 2 GB a push.
+# The folder itself is tracked, so the path a reader needs exists after a
+# clone and they only have to drop a file into it.
+sample_data/video/*
+!sample_data/video/.gitkeep
 
 # OS and shell junk
 .DS_Store

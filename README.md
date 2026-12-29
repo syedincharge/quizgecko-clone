@@ -89,7 +89,35 @@ uv run pytest tests/ -q
 The tests cover frame planning, which decides where a video is sampled. They
 call no models and cost nothing.
 
+## Bring your own video
+
+`sample_data/video/` is in the repository but empty. The clips it held are
+gigabytes, and GitHub blocks a plain file over 100 MiB, caps Git LFS at 2 GB
+on Free and Pro, and rejects a push over 2 GB, so no setting makes one
+pushable. The folder is tracked so the path exists after a clone.
+
+Drop an `.mp4`, `.mov`, `.mpeg` or `.mpg` in it and point an example at
+it. (`.webm` is read as audio, not video: the extension is in both sets
+and `extractor.py` gives it to the audio reader, which does not sample
+frames a container may not have.)
+
+```bash
+uv run python src/quizgecko/multimodal/examples/02_rag/chunck_material.py sample_data/video/your-clip.mp4 --plan
+```
+
+A long recording costs real money to read in full, so cut a short test clip
+first. This takes 90 seconds starting at 8 minutes, scaled down:
+
+```bash
+ffmpeg -ss 480 -t 90 -i your-recording.mp4 -vf scale=854:-2 -crf 28 sample_data/video/clip90.mp4
+```
+
+Reading that costs cents instead of dollars, and `--plan` tells you what a
+file will cost before anything is billed.
+
 ## Notes
 
-- `sample_data/video/` is not in the repository; the clips are gigabytes.
 - The API key lives in `src/.env`, which `.gitignore` excludes.
+- `ffmpeg` and `ffprobe` must be installed for anything that reads a local
+  video. `video.py` also checks the usual Windows install locations, so a
+  winget or Chocolatey install works without touching PATH.
