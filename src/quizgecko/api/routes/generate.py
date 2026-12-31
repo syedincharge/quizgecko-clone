@@ -59,7 +59,22 @@ class GenerateResponse(BaseModel):
     results: dict[str, Outcome]
 
 
-@router.post("", response_model_exclude_none=True)
+class RejectedBody(BaseModel):
+    """What a 422 really looks like, so /docs stops promising FastAPI's shape.
+
+    FastAPI documents 422 as a list of error objects, which is what it would
+    answer on its own. main.py handles RequestValidationError and answers one
+    sentence naming the fields instead, so the documented schema was wrong.
+    """
+
+    detail: str = Field(examples=["artifact_types.0: Input should be 'quiz' or 'mind_map'"])
+
+
+@router.post(
+    "",
+    response_model_exclude_none=True,
+    responses={422: {"model": RejectedBody, "description": "The body was rejected"}},
+)
 def generate(
     request: GenerateRequest,
     workspace: dict = Depends(get_current_workspace),
