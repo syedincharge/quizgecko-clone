@@ -120,14 +120,12 @@ def main() -> int:
             print(f"  skipped: {error}", file=sys.stderr)
             failed += 1
             continue
-        # stored_count is read back from Qdrant, so this line is evidence the
-        # points are really there, not a restatement of what was sent.
-        verified = "" if result.stored_count == result.chunk_count else (
-            f"  WARNING: only {result.stored_count} stored"
-        )
+        # chunk_count is what was sent. replace_source does not read the
+        # collection back, so this is not proof the points are stored:
+        # search_material.py is what confirms that.
         print(
-            f"  {result.filename}: {result.chunk_count} chunks, "
-            f"{result.stored_count} stored ({result.source_id}){verified}"
+            f"  {result.filename}: {result.chunk_count} chunks "
+            f"({result.source_id})"
         )
         indexed += 1
 

@@ -24,7 +24,7 @@ different ways, so this prints the times to show both land as metadata:
 import sys
 from pathlib import Path
 
-from quizgecko.ingestion.chuncker import TIMED_TYPES, chunk_content
+from quizgecko.ingestion.chunker import TIMED_TYPES, chunk_content
 from quizgecko.multimodal.extractor import read_file
 from quizgecko.multimodal.structured import ExtractedContent
 from quizgecko.multimodal.video import (

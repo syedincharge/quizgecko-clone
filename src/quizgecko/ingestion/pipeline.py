@@ -4,10 +4,10 @@ from uuid import NAMESPACE_URL, uuid5
 from langchain_qdrant import QdrantVectorStore
 from pydantic import BaseModel
 
-from quizgecko.ingestion.chuncker import chunk_content
+from quizgecko.ingestion.chunker import chunk_content
+
 from quizgecko.multimodal.extractor import read_file
 from quizgecko.rag.vector_store import get_vector_store, replace_source
-
 
 # Scripts use one workspace. The application gives each user their own later
 DEFAULT_WORKSPACE = "demo"
@@ -17,9 +17,6 @@ class IngestResult(BaseModel):
     source_id: str
     filename: str
     chunk_count: int
-    # Counted on the server after writing, not assumed from chunk_count. If
-    # these two disagree, something did not land and the caller can say so.
-    stored_count: int
 
 
 def ingest_file(
@@ -38,11 +35,8 @@ def ingest_file(
     content.metadata.update(source_id=source_id, workspace_id=workspace_id)
     chunks = chunk_content(content)
 
-    stored = replace_source(store, chunks, workspace_id, source_id)
+    replace_source(store, chunks, workspace_id, source_id)
 
     return IngestResult(
-        source_id=source_id,
-        filename=path.name,
-        chunk_count=len(chunks),
-        stored_count=stored,
+        source_id=source_id, filename=path.name, chunk_count=len(chunks)
     )
