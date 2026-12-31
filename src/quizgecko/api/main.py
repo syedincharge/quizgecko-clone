@@ -5,10 +5,19 @@ from contextlib import asynccontextmanager
 import psycopg
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from langchain_core.exceptions import OutputParserException
 
-from quizgecko.api.routes import attachments, sources, workspaces, chat, generate
+from quizgecko.api.routes import (
+    attachments,
+    chat,
+    generate,
+    quizzes,
+    mind_maps,
+    sources,
+    workspaces,
+)
 from quizgecko.db.connection import create_tables
 from quizgecko.generation.quiz import InvalidArtifactError
 
@@ -31,7 +40,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="QuizGecko", lifespan=lifespan)
 
 
-for module in (workspaces, sources, attachments, chat, generate):
+for module in (workspaces, sources, attachments, chat, generate, quizzes, mind_maps):
     app.include_router(module.router)
 
 
@@ -56,6 +65,25 @@ def health() -> dict[str, str]:
 
 def error_response(status: int, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"detail": message})
+
+
+@app.exception_handler(RequestValidationError)
+def bad_request_body(request: Request, error: RequestValidationError) -> JSONResponse:
+    """Say which field was wrong, in the log as well as the answer.
+
+    FastAPI answers 422 on its own and logs nothing, so a rejected body shows
+    up in the log as a bare "422" with no reason. The dependencies are solved
+    before the body is reported on, so the request can also have spent twenty
+    seconds reaching Qdrant first: without this, that looks like the
+    generation failing rather than the request never being accepted.
+    """
+    problems = []
+    for item in error.errors():
+        # loc is ("body", "artifact_types", 0); the leading "body" is noise.
+        field = ".".join(str(part) for part in item["loc"][1:]) or "body"
+        problems.append(f"{field}: {item['msg']}")
+    logger.warning("Rejected the request body -- %s", "; ".join(problems))
+    return error_response(422, "; ".join(problems))
 
 
 # Both are kinds of ValueError, so they need handlers of their own.

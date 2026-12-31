@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from langchain_qdrant import QdrantVectorStore
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from quizgecko.agents.graph import ArtifactType, run_workflow
 from quizgecko.api.artifacts import load_material
@@ -16,11 +16,36 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/generate", tags=["Generate (LangGraph)"])
 
 
+# The artifact is read back from /api/mind-map but is stored as "mind_map",
+# so both spellings reach this endpoint. The hyphen is not a mistake worth a
+# 422: accept what the URL taught the caller to write, and store one spelling.
+TYPE_ALIASES = {
+    "mind-map": "mind_map",
+    "mindmap": "mind_map",
+    "mind map": "mind_map",
+    "quizzes": "quiz",
+}
+
+
 class GenerateRequest(BaseModel):
     artifact_types: list[ArtifactType] = Field(min_length=1)
     # quiz options, ignored by the mind map
     difficulty: Literal["beginner", "intermediate", "advanced"] = "intermediate"
     question_count: int = Field(default=10, ge=1, le=20)
+
+    @field_validator("artifact_types", mode="before")
+    @classmethod
+    def accept_both_spellings(cls, value: object) -> object:
+        """Runs before the Literal check, so the alias is what gets validated."""
+        if not isinstance(value, list):
+            return value  # let the Literal check report the real problem
+        names = []
+        for name in value:
+            if isinstance(name, str):
+                tidy = name.strip().lower()
+                name = TYPE_ALIASES.get(tidy, tidy)
+            names.append(name)
+        return names
 
 
 class Outcome(BaseModel):
