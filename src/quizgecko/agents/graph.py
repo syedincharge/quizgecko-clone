@@ -68,7 +68,19 @@ class WorkflowState(TypedDict, total=False):
 
 def research(state: WorkflowState) -> WorkflowState:
     """Gather the material and outline it. The quiz and mind map share it."""
-    chunks = get_workspace_chunks(state["workspace_id"], state.get("store"))
+    # The API has already read the chunks to find the blueprint, so it passes
+    # them in. Reading them again here would scroll the whole workspace twice
+    # for one request. A caller with nothing to pass gets them fetched.
+    chunks = state.get("chunks") or get_workspace_chunks(
+        state["workspace_id"], state.get("store")
+    )
+    if not chunks:
+        # Every generator calls limit_chunks, which raises on an empty list
+        # from deep inside the prompt building. Say it here instead.
+        raise ValueError(
+            f"Workspace {state['workspace_id']} has no indexed material. "
+            "Upload a file first."
+        )
     logger.info("[research] %d chunks", len(chunks))
     # The API passes in a saved blueprint; otherwise make one now.
     blueprint = state.get("blueprint") or generate_blueprint(chunks)
@@ -174,8 +186,13 @@ def run_workflow(
     options: dict | None = None,
     store: QdrantVectorStore | None = None,
     blueprint: LearningBlueprint | None = None,
+    chunks: list[Document] | None = None,
 ) -> dict[str, ArtifactResult]:
-    """Generate the requested artifacts. Saving them is up to the caller."""
+    """Generate the requested artifacts. Saving them is up to the caller.
+
+    Pass `chunks` and `blueprint` when the caller already has them, as the
+    API does: the graph then makes no call it does not need.
+    """
     requested = list(dict.fromkeys(artifact_types))  # asking twice makes it once
     if not requested or not set(requested) <= set(ARTIFACT_TYPES):
         raise ValueError(f"Choose from {ARTIFACT_TYPES}, not {artifact_types}.")
@@ -187,6 +204,7 @@ def run_workflow(
             "options": options or {},
             "store": store,
             "blueprint": blueprint,
+            "chunks": chunks,
         }
     )
 

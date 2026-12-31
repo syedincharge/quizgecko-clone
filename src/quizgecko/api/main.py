@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from langchain_core.exceptions import OutputParserException
 
-from quizgecko.api.routes import attachments, sources, workspaces, chat
+from quizgecko.api.routes import attachments, sources, workspaces, chat, generate
 from quizgecko.db.connection import create_tables
 from quizgecko.generation.quiz import InvalidArtifactError
 
@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="QuizGecko", lifespan=lifespan)
 
 
-for module in (workspaces, sources, attachments, chat):
+for module in (workspaces, sources, attachments, chat, generate):
     app.include_router(module.router)
 
 

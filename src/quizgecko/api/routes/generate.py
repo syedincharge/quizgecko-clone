@@ -40,7 +40,10 @@ def generate(
     workspace: dict = Depends(get_current_workspace),
     store: QdrantVectorStore = Depends(get_store),
 ) -> GenerateResponse:
-    _, blueprint = load_material(workspace["id"], store)
+    # load_material reads the chunks to build the blueprint and raises 400 if
+    # the workspace is empty. Both are handed to the graph so that research
+    # repeats neither the Qdrant scroll nor the outlining call.
+    chunks, blueprint = load_material(workspace["id"], store)
     logger.info("Starting the graph for: %s", ", ".join(request.artifact_types))
     results = run_workflow(
         str(workspace["id"]),
@@ -48,6 +51,7 @@ def generate(
         request.model_dump(exclude={"artifact_types"}),
         store=store,
         blueprint=blueprint,
+        chunks=chunks,
     )
 
     outcomes = {}
