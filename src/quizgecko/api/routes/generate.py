@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from langchain_qdrant import QdrantVectorStore
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from quizgecko.agents.graph import ArtifactType, run_workflow
 from quizgecko.api.artifacts import load_material
@@ -28,7 +28,24 @@ TYPE_ALIASES = {
 
 
 class GenerateRequest(BaseModel):
-    artifact_types: list[ArtifactType] = Field(min_length=1)
+    # Swagger fills an example from the schema, and for a plain typed string
+    # it writes the word "string" instead of picking an enum value. Pressing
+    # Execute on that body then fails on artifact_types.0, which looks like
+    # the endpoint refusing a correct request. A body-level example is what
+    # the Try-it-out box pre-fills, so it pre-fills something that works.
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "artifact_types": ["quiz", "mind_map"],
+                "difficulty": "intermediate",
+                "question_count": 10,
+            }
+        }
+    )
+
+    artifact_types: list[ArtifactType] = Field(
+        min_length=1, examples=[["quiz", "mind_map"]]
+    )
     # quiz options, ignored by the mind map
     difficulty: Literal["beginner", "intermediate", "advanced"] = "intermediate"
     question_count: int = Field(default=10, ge=1, le=20)
