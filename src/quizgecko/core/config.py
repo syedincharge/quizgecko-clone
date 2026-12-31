@@ -62,5 +62,24 @@ class Settings(BaseSettings):
     # callers pass `settings.s3_region or None`.
     s3_region: str = ""
 
+    # --- uploads ----------------------------------------------------------
+    # The size cap the upload endpoint enforces. A long lecture video is far
+    # over this; cut a short clip, or ingest it with the example scripts,
+    # which read from disk and never go through the API.
+    max_upload_mb: int = 35
+    # How many sources one workspace may hold. Every artifact is generated
+    # from all of them at once, so this also bounds what one request costs.
+    max_sources_per_workspace: int = 20
+    # Attachments are only stored, never read by a model, so a workspace may
+    # hold more of them than it may hold sources.
+    max_attachments_per_workspace: int = 50
+
+    # --- chat -------------------------------------------------------------
+    # The longest question /api/chat accepts. ChatRequest reads this at import
+    # time to build its Field, so a change needs a server restart. It bounds
+    # the question only, not the retrieved context: the chunks the retriever
+    # adds to the prompt are far larger than the question itself.
+    max_question_chars: int = 2000
+
 
 settings = Settings()
