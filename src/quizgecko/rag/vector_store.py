@@ -83,6 +83,16 @@ def replace_source(
     store: QdrantVectorStore, chunks: list[Document], workspace_id: str, source_id: str
 ) -> None:
     """Save a source's chunks and remove any left over from an earlier version."""
+    if not chunks:
+        # The delete below keeps every id this call added. With no ids to keep,
+        # HasIdCondition excludes nothing and the filter matches the source's
+        # whole history, so an extraction that returned no text would erase the
+        # version that is already indexed. Refuse instead of replacing it.
+        raise ValueError(
+            f"Source {source_id} produced no chunks, so there is nothing to "
+            "index. The existing version has been left alone."
+        )
+
     ids = [chunk.id for chunk in chunks]
     # Add first: if embedding fails, the old version is still there.
     store.add_documents(chunks, ids=ids)
