@@ -78,11 +78,25 @@ def bad_request_body(request: Request, error: RequestValidationError) -> JSONRes
     generation failing rather than the request never being accepted.
     """
     problems = []
+    rejected = []
     for item in error.errors():
         # loc is ("body", "artifact_types", 0); the leading "body" is noise.
         field = ".".join(str(part) for part in item["loc"][1:]) or "body"
-        problems.append(f"{field}: {item['msg']}")
-    logger.warning("Rejected the request body -- %s", "; ".join(problems))
+        # A validator of ours raises ValueError, and pydantic prefixes the
+        # message with "Value error, ". The sentence reads better without it.
+        message = item["msg"].removeprefix("Value error, ")
+        problems.append(f"{field}: {message}")
+        # The message alone says a value was wrong but never which, so a
+        # rejected body cannot be reproduced from the log. Keep the value too,
+        # shortened: a body can hold a whole document.
+        value = repr(item.get("input"))
+        rejected.append(f"{field}={value[:120]}")
+
+    logger.warning(
+        "Rejected the request body -- %s -- sent: %s",
+        "; ".join(problems),
+        "; ".join(rejected),
+    )
     return error_response(422, "; ".join(problems))
 
 

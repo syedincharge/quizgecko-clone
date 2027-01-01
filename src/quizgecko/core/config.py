@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     # Tavily reads an ordinary page for POST /api/sources/url. Empty turns that
     # half of the endpoint off with a 503; links that point straight at a file
     # are downloaded instead and keep working without a key.
-    tavily_api_key: str = ""
+    tavily_api_key: str | None = None
     # How much of one page is kept. A page is not billed per character, but the
     # chunks cut from it are embedded, and a huge page would dominate a
     # workspace's retrieval.

@@ -1,4 +1,5 @@
 import logging
+import re
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -6,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from langchain_qdrant import QdrantVectorStore
-from pydantic import BaseModel, ConfigDict, HttpUrl
+from pydantic import BaseModel, ConfigDict, HttpUrl, field_validator
 
 from quizgecko.api.dependencies import get_current_workspace, get_store
 from quizgecko.api.uploads import (
@@ -44,6 +45,11 @@ class SourceResponse(BaseModel):
     created_at: datetime
 
 
+# A path from this computer, which is the commonest thing pasted into a box
+# that asks for a link. Windows writes C:\..., and a share is \\server\...
+LOCAL_PATH = re.compile(r"^(?:[A-Za-z]:[\\/]|\\\\)")
+
+
 class UrlRequest(BaseModel):
     """Swagger fills the box from this example, so give it a working one."""
 
@@ -53,6 +59,35 @@ class UrlRequest(BaseModel):
 
     # HttpUrl rejects a scheme we could not fetch before the handler runs.
     url: HttpUrl
+
+    @field_validator("url", mode="before")
+    @classmethod
+    def tidy_link(cls, value: object) -> object:
+        """Runs before HttpUrl, so what this returns is what gets validated."""
+        if not isinstance(value, str):
+            return value  # let HttpUrl report the real problem
+
+        url = value.strip()
+        if LOCAL_PATH.match(url) or url.lower().startswith("file://"):
+            # Without this, HttpUrl reads C:\clips\talk.mp4 as the scheme "c"
+            # and answers "URL scheme should be 'http' or 'https'", which does
+            # not hint that the file needs uploading rather than linking.
+            raise ValueError(
+                "That is a file on your computer, not a link. Upload it with "
+                "POST /api/sources/upload instead."
+            )
+        if url and "://" not in url:
+            # example.com/notes.pdf is what a person types, and https is what
+            # they mean. Rejecting it teaches nothing worth learning.
+            #
+            # Only when the host looks like one, though: a bare word is far
+            # more likely to be Swagger's "string" placeholder than a machine
+            # on the network, and turning that into https://string/ buys a
+            # failed lookup in place of a clear answer.
+            host = url.split("/", 1)[0]
+            if "." in host:
+                url = "https://" + url
+        return url
 
 
 def check_source_limit(workspace_id: UUID, name: str) -> None:
