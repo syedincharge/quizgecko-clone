@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from quizgecko.core.llm import get_structured_model
 
-SourceType = Literal["pdf", "image", "audio", "video", "text", "docx", "pptx"]
+SourceType = Literal["pdf", "image", "audio", "video", "text", "docx", "pptx", "web"]
 
 EXTRACTION_PROMPT = ChatPromptTemplate.from_messages(
     [

@@ -81,5 +81,15 @@ class Settings(BaseSettings):
     # adds to the prompt are far larger than the question itself.
     max_question_chars: int = 2000
 
+    # --- web ---------------------------------------------------------------
+    # Tavily reads an ordinary page for POST /api/sources/url. Empty turns that
+    # half of the endpoint off with a 503; links that point straight at a file
+    # are downloaded instead and keep working without a key.
+    tavily_api_key: str = ""
+    # How much of one page is kept. A page is not billed per character, but the
+    # chunks cut from it are embedded, and a huge page would dominate a
+    # workspace's retrieval.
+    max_web_chars: int = 200_000
+
 
 settings = Settings()

@@ -1,4 +1,6 @@
 import logging
+import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from uuid import NAMESPACE_URL, UUID, uuid5
 
@@ -6,12 +8,14 @@ from langchain_qdrant import QdrantVectorStore
 
 from quizgecko import storage
 from quizgecko.db import queries
-from quizgecko.ingestion.pipeline import ingest_file
+from quizgecko.ingestion.pipeline import index_content, ingest_file
 from quizgecko.multimodal.audio import AUDIO_EXTENSIONS
 from quizgecko.multimodal.document import DOCUMENT_TYPES
 from quizgecko.multimodal.image import IMAGE_TYPES
 from quizgecko.multimodal.video import VIDEO_TYPES
 from quizgecko.rag.vector_store import delete_vectors
+
+from quizgecko.multimodal.structured import ExtractedContent
 
 logger = logging.getLogger(__name__)
 
@@ -55,27 +59,81 @@ def add_source(workspace_id: UUID, path: Path, store: QdrantVectorStore) -> dict
     # Raises ValueError before anything is written if the type is not one we
     # can read. main.py turns that into a 400 with this message.
     source_type = source_type_for(path.name)
-    suffix = path.suffix.lower()
     source_id = source_id_for(workspace_id, path.name)
+    return _save(
+        workspace_id,
+        source_id,
+        name=path.name,
+        source_type=source_type,
+        path=path,
+        # The file's own name plus a few characters of its source ID. They look
+        # random but stay the same, so uploading the file again overwrites the
+        # stored copy instead of leaving two.
+        stored_name=f"{path.stem}-{source_id.hex[:6]}{path.suffix.lower()}",
+        index=lambda: ingest_file(path, str(workspace_id), str(source_id), store),
+        store=store,
+    )
+
+
+def add_web_source(
+    workspace_id: UUID, page: ExtractedContent, store: QdrantVectorStore
+) -> dict:
+    """Index a web page, and keep the text that was extracted from it.
+
+    Only for a page read as text. A link that points at a file is downloaded
+    by the route and goes through add_source, so that a video from the web is
+    stored as the video and read by the video reader.
+    """
+    url = page.metadata["filename"]
+    source_id = source_id_for(workspace_id, url)
+    # There is no file to keep, so the extracted text is what gets stored: a
+    # URL can change or go away, and the material a quiz cites should not.
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "page.md"
+        path.write_text(page.content, encoding="utf-8")
+        return _save(
+            workspace_id,
+            source_id,
+            name=url,
+            source_type="web",
+            path=path,
+            stored_name=f"page-{source_id.hex[:6]}.md",
+            index=lambda: index_content(
+                page, str(workspace_id), str(source_id), store
+            ),
+            store=store,
+        )
+
+
+def _save(
+    workspace_id: UUID,
+    source_id: UUID,
+    *,
+    name: str,
+    source_type: str,
+    path: Path,
+    stored_name: str,
+    index: Callable[[], object],
+    store: QdrantVectorStore,
+) -> dict:
+    """The steps a file and a web page share. A failed new one leaves nothing."""
     prefix = f"{workspace_id}/{source_id}/"
+    key = prefix + stored_name
     is_new = queries.find_source(source_id, workspace_id) is None
-    # The file's own name plus a few characters of its source ID. They look random
-    # but stay the same, so uploading the file again overwrites the stored copy.
-    key = f"{prefix}{path.stem}-{source_id.hex[:6]}{suffix}"
 
     try:
-        ingest_file(path, str(workspace_id), str(source_id), store)
+        index()
         storage.save_file(key, path)
-        logger.info("Original file saved to MinIO")
+        logger.info("Original saved to file storage")
         source = queries.save_source(
             source_id,
             workspace_id,
-            path.name,
+            name,
             source_type,
             key,
         )
     except Exception:
-        logger.warning("Upload of %s failed", path.name)
+        logger.warning("Adding %s failed", name)
         if is_new:  # a failed re-upload keeps the earlier version
             delete_vectors(store.client, str(workspace_id), str(source_id))
             storage.delete_files(prefix)

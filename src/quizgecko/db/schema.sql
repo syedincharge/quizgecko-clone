@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS sources (
     filename     TEXT NOT NULL,
     source_type  TEXT NOT NULL CONSTRAINT sources_source_type_check
         CHECK (source_type IN
-            ('pdf', 'image', 'audio', 'video', 'text', 'docx', 'pptx')),
+            ('pdf', 'image', 'audio', 'video', 'text', 'docx', 'pptx', 'web')),
     storage_key  TEXT NOT NULL,
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -67,4 +67,4 @@ CREATE INDEX IF NOT EXISTS attachments_workspace ON attachments (workspace_id);
 ALTER TABLE sources DROP CONSTRAINT IF EXISTS sources_source_type_check;
 ALTER TABLE sources ADD CONSTRAINT sources_source_type_check
     CHECK (source_type IN
-        ('pdf', 'image', 'audio', 'video', 'text', 'docx', 'pptx'));
+        ('pdf', 'image', 'audio', 'video', 'text', 'docx', 'pptx', 'web'));
