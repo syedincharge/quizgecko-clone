@@ -62,9 +62,7 @@ class WorkflowState(TypedDict, total=False):
     # write here, so their updates are merged with `|`. "" means no error.
     errors: Annotated[dict[str, str], operator.or_]
 
-
 # Nodes and Edges
-
 
 def research(state: WorkflowState) -> WorkflowState:
     """Gather the material and outline it. The quiz and mind map share it."""
@@ -186,10 +184,10 @@ def run_workflow(
     options: dict | None = None,
     store: QdrantVectorStore | None = None,
     blueprint: LearningBlueprint | None = None,
+    config: dict | None = None,
     chunks: list[Document] | None = None,
 ) -> dict[str, ArtifactResult]:
     """Generate the requested artifacts. Saving them is up to the caller.
-
     Pass `chunks` and `blueprint` when the caller already has them, as the
     API does: the graph then makes no call it does not need.
     """
@@ -205,7 +203,8 @@ def run_workflow(
             "store": store,
             "blueprint": blueprint,
             "chunks": chunks,
-        }
+        },
+        config=config
     )
 
     results = {}

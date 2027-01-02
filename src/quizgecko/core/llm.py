@@ -39,16 +39,3 @@ def require_model(model: str | None, variable: str) -> str:
 
 TEXT_OUTPUT = StrOutputParser()
 
-
-def tracing_config(name: str, workspace_id: str) -> dict:
-    """Label one run so a trace can be told from every other one.
-
-    LangChain carries run_name, tags and metadata through to whatever tracer
-    is listening, and ignores them when none is. Nothing here turns tracing
-    on: it only makes the runs legible once something does.
-    """
-    return {
-        "run_name": name,
-        "tags": [name],
-        "metadata": {"workspace_id": workspace_id},
-    }

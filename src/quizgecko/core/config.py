@@ -98,6 +98,15 @@ class Settings(BaseSettings):
     chat_memory_turns: int = 5
     # How long a quiet chat is remembered for.
     chat_memory_minutes: int = 60
+
+    # --- tracing -----------------------------------------------------------
+    # Langfuse records what was sent to a model and what came back. Both keys
+    # empty turns it off: tracing_config then answers with an empty config and
+    # the call runs untraced, so nothing here is needed to use the app.
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+    # The hosted EU region. Point this at a container to keep traces local.
+    langfuse_base_url: str = "https://cloud.langfuse.com"
     # How much of one page is kept. A page is not billed per character, but the
     # chunks cut from it are embedded, and a huge page would dominate a
     # workspace's retrieval.

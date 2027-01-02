@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from quizgecko.api.dependencies import get_current_workspace, get_store
 from quizgecko.core.config import settings
-from quizgecko.core.llm import tracing_config
+from quizgecko.core.tracing import tracing_config
 from quizgecko.db import queries
 from quizgecko.rag.answer import RAGAnswer, SourceReference, answer_question
 from quizgecko.rag.memory import load_history, remember

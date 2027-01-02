@@ -10,6 +10,7 @@ from quizgecko.agents.graph import ArtifactType, run_workflow
 from quizgecko.api.artifacts import load_material
 from quizgecko.api.dependencies import get_current_workspace, get_store
 from quizgecko.db import queries
+from quizgecko.core.tracing import tracing_config
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +110,8 @@ def generate(
         store=store,
         blueprint=blueprint,
         chunks=chunks,
+        config=tracing_config("generate", str(workspace["id"]))
+        
     )
 
     outcomes = {}
