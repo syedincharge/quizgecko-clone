@@ -1,3 +1,4 @@
+import logging
 import re
 
 from langchain_core.documents import Document
@@ -8,6 +9,8 @@ from qdrant_client import QdrantClient, models
 
 from quizgecko.core.config import settings
 from quizgecko.core.llm import require_model
+
+logger = logging.getLogger(__name__)
 
 
 def get_embeddings() -> OpenAIEmbeddings:
@@ -50,7 +53,37 @@ def get_vector_store(
             ),
         )
 
+    _ensure_indexes(client, name)
     return QdrantVectorStore(client=client, collection_name=name, embedding=embeddings)
+
+
+# Every filter we build matches on these two keys.
+FILTERED_KEYS = ("metadata.workspace_id", "metadata.source_id")
+
+
+def _ensure_indexes(client: QdrantClient, name: str) -> None:
+    """Index the keys our filters match on, which Qdrant requires.
+
+    A filtered delete against an unindexed key is refused outright:
+    "Index required but not found". replace_source deletes after it has added,
+    so without this an upload into a new collection writes its chunks and then
+    fails, leaving points behind that no source row points at.
+
+    Called on every connection, not only when the collection is created: a
+    collection made before this existed has no indexes either, and creating
+    one that is already there is accepted and does nothing.
+    """
+    for key in FILTERED_KEYS:
+        try:
+            client.create_payload_index(
+                name, field_name=key, field_schema=models.PayloadSchemaType.KEYWORD
+            )
+        except Exception as error:  # noqa: BLE001 - see below
+            # Qdrant answers 409 when the index is already there, and several
+            # versions answer 200. Either is fine. Anything else is worth
+            # knowing about, but not worth refusing to serve over: the index
+            # may well exist and only the creation call be unhappy.
+            logger.debug("Index on %s not created: %s", key, error)
 
 
 def _collection_name(embeddings: Embeddings) -> str:

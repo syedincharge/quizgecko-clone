@@ -24,3 +24,7 @@ sample_data/video/*
 # OS and shell junk
 .DS_Store
 *.stackdump
+
+# Frontend build output and packages
+web/node_modules/
+web/dist/
