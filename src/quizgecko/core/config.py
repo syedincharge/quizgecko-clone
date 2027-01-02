@@ -86,6 +86,18 @@ class Settings(BaseSettings):
     # half of the endpoint off with a 503; links that point straight at a file
     # are downloaded instead and keep working without a key.
     tavily_api_key: str | None = None
+
+    # --- chat memory -------------------------------------------------------
+    # Redis holds the recent turns of each workspace's chat, so a follow-up
+    # like "explain that" can be rewritten into a question that stands alone.
+    # It is a cache, not the record: the exchange is always written to
+    # Postgres as well, and chat still answers when Redis is down.
+    redis_url: str = "redis://localhost:6379/0"
+    # How many question-and-answer pairs are kept. Each one is sent with the
+    # next question, so this is paid for on every turn.
+    chat_memory_turns: int = 5
+    # How long a quiet chat is remembered for.
+    chat_memory_minutes: int = 60
     # How much of one page is kept. A page is not billed per character, but the
     # chunks cut from it are embedded, and a huge page would dominate a
     # workspace's retrieval.

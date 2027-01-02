@@ -79,7 +79,6 @@ def list_sources(workspace_id: UUID) -> list[dict]:
 
 # --- chat ---------------------------------------------------------------------
 
-
 def save_exchange(
     workspace_id: UUID, question: str, answer: str, sources: list[dict]
 ) -> None:
@@ -94,7 +93,6 @@ def save_exchange(
             insert, (uuid4(), workspace_id, "assistant", answer, Jsonb(sources))
         )
 
-
 def list_messages(workspace_id: UUID) -> list[dict]:
     """The chat history, oldest first."""
     with get_connection() as connection:
@@ -105,10 +103,27 @@ def list_messages(workspace_id: UUID) -> list[dict]:
         ).fetchall()
 
 
+def recent_messages(workspace_id: UUID, limit: int) -> list[tuple[str, str]]:
+    """The newest messages, oldest first, as (role, text) for a LangChain prompt."""
+    with get_connection() as connection:
+        rows = connection.execute(
+            # The newest are wanted, but a prompt reads oldest first, so the
+            # rows are reversed below. Where a question and its answer share a
+            # timestamp, role keeps the answer after the question.
+            "SELECT role, content FROM chat_messages WHERE workspace_id = %s "
+            "ORDER BY created_at DESC, role LIMIT %s",
+            (workspace_id, limit),
+        ).fetchall()
+    # The table stores "user" and "assistant"; a prompt wants "human" and "ai".
+    return [
+        ("human" if row["role"] == "user" else "ai", row["content"])
+        for row in reversed(rows)
+    ]
+
+
 # --- artifacts: the quiz, the mind map and the blueprint ------------------------
 
 ARTIFACT_COLUMNS = "id, title, content, created_at"
-
 
 def save_artifact(
     workspace_id: UUID, artifact_type: str, title: str, content: dict
