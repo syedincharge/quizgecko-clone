@@ -1,5 +1,6 @@
 import logging
 import re
+from urllib.parse import urlparse
 
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
@@ -30,7 +31,9 @@ def get_vector_store(
 ) -> QdrantVectorStore:
     """Connect to Qdrant and create the collection the first time."""
     client = client or QdrantClient(
-        url=settings.qdrant_url, api_key=settings.qdrant_api_key or None
+        url=settings.qdrant_url,
+        api_key=settings.qdrant_api_key or None,
+        timeout=settings.qdrant_timeout_seconds,
     )
     embeddings = embeddings or get_embeddings()
     name = _collection_name(embeddings)
@@ -38,10 +41,14 @@ def get_vector_store(
     try:
         exists = client.collection_exists(name)
     except Exception as error:
-        raise RuntimeError(
-            f"Cannot reach Qdrant at {settings.qdrant_url}. "
-            "Start it with: docker compose up -d"
-        ) from error
+        # "Start the container" is wrong advice for a hosted cluster, where
+        # the cause is almost always the key or the address.
+        fix = (
+            "Check QDRANT_URL and QDRANT_API_KEY."
+            if _is_remote(settings.qdrant_url)
+            else "Start it with: docker compose up -d"
+        )
+        raise RuntimeError(f"Cannot reach Qdrant at {settings.qdrant_url}. {fix}") from error
 
     if not exists:
         # Ask the model for one vector to learn how long its vectors are.
@@ -84,6 +91,12 @@ def _ensure_indexes(client: QdrantClient, name: str) -> None:
             # knowing about, but not worth refusing to serve over: the index
             # may well exist and only the creation call be unhappy.
             logger.debug("Index on %s not created: %s", key, error)
+
+
+def _is_remote(url: str) -> bool:
+    """Whether this address is someone else's machine rather than ours."""
+    host = (urlparse(url).hostname or "").lower()
+    return host not in ("localhost", "127.0.0.1", "::1", "host.docker.internal")
 
 
 def _collection_name(embeddings: Embeddings) -> str:

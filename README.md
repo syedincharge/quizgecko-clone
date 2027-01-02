@@ -40,7 +40,11 @@ Requires Python 3.14, [uv](https://docs.astral.sh/uv/), Docker and ffmpeg.
 ```bash
 uv sync
 cp .env.example src/.env                    # then add your OpenRouter key
-docker compose --env-file src/.env up -d    # Qdrant, Postgres, MinIO
+docker compose --env-file src/.env up -d    # Qdrant, Postgres, MinIO, Redis
+
+# Qdrant and Redis can be hosted instead: put their addresses and keys in
+# src/.env and start only what still runs here.
+docker compose --env-file src/.env up -d postgres minio
 ```
 
 `.env.example` lists every model the project uses, what each one is for, and

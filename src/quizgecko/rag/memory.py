@@ -10,11 +10,15 @@ logger = logging.getLogger(__name__)
 
 
 def get_redis() -> redis.Redis:
+    """A client for the chat cache. rediss:// in the URL turns TLS on."""
     return redis.Redis.from_url(
         settings.redis_url,
         decode_responses=True,
-        socket_connect_timeout=1,
-        socket_timeout=1,
+        # One second is fine for a container on this machine and far too
+        # little for a hosted instance: every slow round trip would look like
+        # an outage and quietly cost the chat its memory.
+        socket_connect_timeout=settings.redis_timeout_seconds,
+        socket_timeout=settings.redis_timeout_seconds,
     )
 
 def _key(workspace_id: str) -> str:

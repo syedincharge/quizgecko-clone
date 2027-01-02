@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     # Empty for a local container, which needs no key. Qdrant Cloud needs one.
     # vector_store.py turns "" into None, which is what the client expects.
     qdrant_api_key: str | None = None
+    # A local Qdrant answers in milliseconds; a hosted one is a round trip over
+    # the internet, and a cold cluster can take seconds just to accept the
+    # first connection. The client's own default is 5 seconds, which a bulk
+    # upsert of one file's chunks will pass.
+    qdrant_timeout_seconds: int = 60
 
     # Postgres. The defaults match docker-compose.yaml, so "docker compose
     # up -d" works with no .env entry at all.
@@ -93,6 +98,12 @@ class Settings(BaseSettings):
     # It is a cache, not the record: the exchange is always written to
     # Postgres as well, and chat still answers when Redis is down.
     redis_url: str = "redis://localhost:6379/0"
+    # Chat memory is optional: when Redis does not answer in time the exchange
+    # is read from Postgres instead. That makes a short timeout tempting, but
+    # too short a one silently drops the memory on every slow round trip, so
+    # it is long enough for a hosted Redis and still short enough that a dead
+    # one does not hold a request open.
+    redis_timeout_seconds: int = 5
     # How many question-and-answer pairs are kept. Each one is sent with the
     # next question, so this is paid for on every turn.
     chat_memory_turns: int = 5
