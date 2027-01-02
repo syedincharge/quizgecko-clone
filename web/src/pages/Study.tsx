@@ -26,9 +26,17 @@ function useArtifact<T>(key: string, load: () => Promise<T>) {
   });
 }
 
-export function Study() {
+/**
+ * The quiz and the mind map are generated together and share one set of
+ * controls, so one component serves both destinations. `only` fixes which of
+ * the two is shown and drops the tab bar, since a tab that cannot change is
+ * just a label.
+ */
+export function Study({ only }: { only?: "quiz" | "mind_map" } = {}) {
   const client = useQueryClient();
-  const [tab, setTab] = useState<"quiz" | "mind_map">("quiz");
+  const [chosen, setChosen] = useState<"quiz" | "mind_map">("quiz");
+  const tab = only ?? chosen;
+  const setTab = setChosen;
   const [wanted, setWanted] = useState<ArtifactType[]>(["quiz", "mind_map"]);
   const [difficulty, setDifficulty] = useState<Difficulty>("intermediate");
   const [count, setCount] = useState(10);
@@ -70,7 +78,11 @@ export function Study() {
   return (
     <>
       <PageHeader
-        title="Study"
+        // The heading says what this destination is, so it agrees with the
+        // sidebar link that reached it.
+        title={
+          only === "quiz" ? "Quiz" : only === "mind_map" ? "Mind map" : "Study"
+        }
         subtitle="Generated from your material, and cited back to it."
       />
 
@@ -116,7 +128,7 @@ export function Study() {
                 setDifficulty(event.target.value as Difficulty)
               }
               className={cn(
-                "mt-2 w-full rounded-xl border border-ink-200 bg-white px-3",
+                "mt-2 w-full rounded-xl border border-ink-200 bg-card px-3",
                 "py-2 text-sm capitalize outline-none focus:border-brand-400",
               )}
             >
@@ -144,7 +156,13 @@ export function Study() {
               value={count}
               disabled={!wanted.includes("quiz")}
               onChange={(event) => setCount(Number(event.target.value))}
-              className="mt-4 w-full accent-brand-600"
+              // accent-* colours the filled part but leaves the rest of the
+              // track at the browser default, which renders near-black here.
+              className={cn(
+                "mt-4 h-1.5 w-full cursor-pointer appearance-none rounded-full",
+                "bg-ink-200 accent-brand-600 disabled:cursor-not-allowed",
+                "disabled:opacity-50",
+              )}
             />
           </div>
         </div>
@@ -188,7 +206,12 @@ export function Study() {
       </Card>
 
       <div className="mt-8">
-        <div className="mb-4 flex gap-1 rounded-xl bg-ink-100 p-1">
+        <div
+          className={cn(
+            "mb-4 flex gap-1 rounded-xl bg-ink-100 p-1",
+            only && "hidden",
+          )}
+        >
           {(
             [
               ["quiz", "Quiz"],
@@ -201,7 +224,7 @@ export function Study() {
               className={cn(
                 "flex-1 rounded-lg px-3 py-2 text-sm transition",
                 tab === value
-                  ? "bg-white font-medium text-ink-900 shadow-sm"
+                  ? "bg-card font-medium text-ink-900 shadow-sm"
                   : "text-ink-500 hover:text-ink-700",
               )}
             >

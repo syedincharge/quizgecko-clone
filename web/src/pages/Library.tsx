@@ -47,7 +47,7 @@ export function Library() {
   return (
     <>
       <PageHeader
-        title="Library"
+        title="Material"
         subtitle="Everything a quiz, a mind map or an answer can be built from."
       />
 

@@ -21,9 +21,9 @@ export function Button({
   const sizes = { sm: "px-3 py-1.5 text-sm", md: "px-4 py-2.5 text-sm" };
   const variants = {
     primary: "bg-brand-600 text-white hover:bg-brand-700 shadow-sm",
-    outline: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
+    outline: "border border-ink-200 bg-card text-ink-700 hover:bg-ink-50",
     ghost: "text-ink-600 hover:bg-ink-100",
-    danger: "border border-rose-200 bg-white text-rose-700 hover:bg-rose-50",
+    danger: "border border-rose-200 bg-card text-rose-700 hover:bg-rose-50",
   };
   return (
     <button
@@ -36,14 +36,18 @@ export function Button({
 export function Card({
   className,
   children,
+  id,
 }: {
   className?: string;
   children: ReactNode;
+  /** Only for a card a link jumps to, such as the one the hero scrolls to. */
+  id?: string;
 }) {
   return (
     <div
+      id={id}
       className={cn(
-        "rounded-2xl border border-ink-200 bg-white shadow-sm",
+        "rounded-2xl border border-ink-200 bg-card shadow-sm",
         className,
       )}
     >

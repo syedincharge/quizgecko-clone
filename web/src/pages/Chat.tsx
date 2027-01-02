@@ -113,7 +113,7 @@ export function Chat() {
                       key={suggestion}
                       onClick={() => send(suggestion)}
                       className={cn(
-                        "rounded-full border border-ink-200 bg-white px-3",
+                        "rounded-full border border-ink-200 bg-card px-3",
                         "py-1.5 text-sm text-ink-700 hover:border-brand-300",
                         "hover:bg-brand-50",
                       )}
@@ -139,7 +139,7 @@ export function Chat() {
                       "max-w-[42rem] rounded-2xl px-4 py-3 text-sm",
                       mine
                         ? "bg-brand-600 text-white"
-                        : "border border-ink-200 bg-white text-ink-800",
+                        : "border border-ink-200 bg-card text-ink-800",
                     )}
                   >
                     <p className="prose-plain">{message.content}</p>
@@ -153,7 +153,7 @@ export function Chat() {
               <div className="flex justify-start">
                 <div
                   className={cn(
-                    "rounded-2xl border border-ink-200 bg-white px-4 py-3",
+                    "rounded-2xl border border-ink-200 bg-card px-4 py-3",
                   )}
                 >
                   <Spinner label="Reading your material" />

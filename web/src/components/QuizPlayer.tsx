@@ -160,7 +160,7 @@ export function QuizPlayer({ quiz, sources }: Props) {
                 !revealed &&
                   (chosen
                     ? "border-brand-400 bg-brand-50 text-brand-800"
-                    : "border-ink-200 bg-white hover:bg-ink-50"),
+                    : "border-ink-200 bg-card hover:bg-ink-50"),
                 revealed &&
                   isAnswer &&
                   "border-mint-200 bg-mint-50 text-mint-700",
@@ -171,7 +171,7 @@ export function QuizPlayer({ quiz, sources }: Props) {
                 revealed &&
                   !isAnswer &&
                   !chosen &&
-                  "border-ink-200 bg-white text-ink-400",
+                  "border-ink-200 bg-card text-ink-400",
               )}
             >
               {option}
@@ -181,7 +181,16 @@ export function QuizPlayer({ quiz, sources }: Props) {
       </div>
 
       {revealed && (
-        <div className="rise mt-4 rounded-xl bg-ink-50 px-4 py-3">
+        <div
+          className={cn(
+            "rise mt-4 rounded-xl border px-4 py-3",
+            // Grey said nothing. The panel now carries the verdict itself, so
+            // it reads before the words do.
+            correct
+              ? "border-mint-200 bg-mint-50"
+              : "border-rose-200 bg-rose-50",
+          )}
+        >
           <p
             className={cn(
               "text-sm font-medium",

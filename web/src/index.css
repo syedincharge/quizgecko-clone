@@ -2,34 +2,46 @@
 
 /* One place for the palette, so a colour is never invented in a component. */
 @theme {
-  --color-ink-50: #f7f8fa;
-  --color-ink-100: #eef0f4;
-  --color-ink-200: #dfe3ea;
-  --color-ink-300: #c3cad6;
-  --color-ink-400: #8e99ac;
-  --color-ink-500: #6b7688;
-  --color-ink-600: #4d5668;
-  --color-ink-700: #394052;
-  --color-ink-800: #252b3b;
-  --color-ink-900: #151a26;
+  /* The scale is by role, not by lightness: ink-50 is the page behind
+     everything and ink-900 is the strongest text on it. Going dark means
+     giving those roles dark-theme values, so no component needed changing. */
+  --color-ink-50: #140f23; /* the page */
+  --color-ink-100: #1d1733; /* a raised surface */
+  --color-ink-200: #2b2347; /* borders and dividers */
+  --color-ink-300: #3a3060; /* a stronger border */
+  --color-ink-400: #6c5f99; /* faint text, placeholders */
+  --color-ink-500: #9086bb; /* muted text */
+  --color-ink-600: #ada4cf; /* secondary text */
+  --color-ink-700: #cbc5e3; /* body text */
+  --color-ink-800: #e4e0f2; /* strong body text */
+  --color-ink-900: #f6f4ff; /* headings */
 
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-400: #818cf8;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
+  /* A card sits above the page. Components asked for bg-white, which is the
+     one colour a dark theme cannot keep. */
+  --color-card: #1d1733;
+  --color-card-raised: #251e3f;
 
-  --color-mint-50: #ecfdf5;
-  --color-mint-200: #a7f3d0;
-  --color-mint-500: #10b981;
-  --color-mint-700: #047857;
+  /* Violet, the accent the dark surface is built around. */
+  --color-brand-50: #2a1f52;
+  --color-brand-100: #352866;
+  --color-brand-200: #4c3a91;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #a78bfa; /* text on dark: the lighter tint reads better */
 
-  --color-rose-50: #fff1f2;
-  --color-rose-200: #fecdd3;
-  --color-rose-500: #f43f5e;
-  --color-rose-700: #be123c;
+  /* Correct. Mint stays a true green here, which no longer collides with the
+     brand now that the brand is violet. */
+  --color-mint-50: #10331f;
+  --color-mint-200: #1c5434;
+  --color-mint-500: #34d399;
+  --color-mint-700: #6ee7b7;
+
+  /* Wrong. */
+  --color-rose-50: #3b1220;
+  --color-rose-200: #6b1f36;
+  --color-rose-500: #fb7185;
+  --color-rose-700: #fda4af;
 
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -41,8 +53,13 @@ body,
   height: 100%;
 }
 
+/* Scrollbars, date pickers and select popups follow this. */
+:root {
+  color-scheme: dark;
+}
+
 body {
-  @apply bg-ink-50 text-ink-800 antialiased;
+  @apply bg-ink-50 text-ink-700 antialiased;
   font-family: var(--font-sans);
 }
 

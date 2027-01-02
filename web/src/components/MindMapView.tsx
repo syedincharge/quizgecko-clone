@@ -6,11 +6,22 @@ mermaid.initialize({
   startOnLoad: false,
   securityLevel: "strict", // the diagram is model output: no scripts, no HTML
   theme: "base",
+  // Matches the dark surface the diagram is drawn on. A model's own style
+  // directives still win, which is deliberate: it colours its branches to tell
+  // them apart, and those colours carry meaning these defaults do not.
   themeVariables: {
-    primaryColor: "#eef2ff",
-    primaryBorderColor: "#c7d2fe",
-    primaryTextColor: "#252b3b",
-    lineColor: "#8e99ac",
+    background: "#1d1733",
+    primaryColor: "#2a1f52",
+    primaryBorderColor: "#4c3a91",
+    primaryTextColor: "#f6f4ff",
+    secondaryColor: "#251e3f",
+    tertiaryColor: "#1d1733",
+    lineColor: "#6c5f99",
+    textColor: "#e4e0f2",
+    mainBkg: "#2a1f52",
+    nodeBorder: "#4c3a91",
+    clusterBkg: "#1d1733",
+    edgeLabelBackground: "#251e3f",
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
   },
 });
